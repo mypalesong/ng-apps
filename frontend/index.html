@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Graph Extractor</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- D3.js for 2D Graph -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- Three.js for 3D Graph -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three-spritetext@1.6.5/dist/three-spritetext.min.js"></script>
+    <script src="https://unpkg.com/3d-force-graph@1.70.10/dist/3d-force-graph.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <circle cx="4" cy="6" r="2"/>
+                            <circle cx="20" cy="6" r="2"/>
+                            <circle cx="4" cy="18" r="2"/>
+                            <circle cx="20" cy="18" r="2"/>
+                            <line x1="9.5" y1="10.5" x2="5.5" y2="7.5"/>
+                            <line x1="14.5" y1="10.5" x2="18.5" y2="7.5"/>
+                            <line x1="9.5" y1="13.5" x2="5.5" y2="16.5"/>
+                            <line x1="14.5" y1="13.5" x2="18.5" y2="16.5"/>
+                        </svg>
+                    </div>
+                    <h1>Knowledge Graph Extractor</h1>
+                </div>
+                <div class="header-status">
+                    <span class="status-indicator" id="apiStatus">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Checking...</span>
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Left Panel - Input -->
+            <aside class="input-panel">
+                <div class="panel-header">
+                    <h2>
+                        <i data-lucide="file-text"></i>
+                        Text Input
+                    </h2>
+                </div>
+                <div class="panel-content">
+                    <div class="textarea-wrapper">
+                        <textarea
+                            id="textInput"
+                            placeholder="Paste your text here to extract knowledge graph...
+
+Example:
+Albert Einstein developed the theory of relativity. He was born in Germany in 1879. Einstein received the Nobel Prize in Physics in 1921. The theory of relativity revolutionized modern physics."
+                        ></textarea>
+                        <div class="textarea-footer">
+                            <span class="char-count" id="charCount">0 characters</span>
+                        </div>
+                    </div>
+                    <button class="extract-btn" id="extractBtn">
+                        <i data-lucide="sparkles"></i>
+                        <span>Extract Knowledge Graph</span>
+                    </button>
+                </div>
+
+                <!-- Results Summary -->
+                <div class="results-summary" id="resultsSummary" style="display: none;">
+                    <div class="panel-header">
+                        <h2>
+                            <i data-lucide="bar-chart-3"></i>
+                            Extraction Results
+                        </h2>
+                    </div>
+                    <div class="summary-stats">
+                        <div class="stat-item">
+                            <span class="stat-value" id="nodeCount">0</span>
+                            <span class="stat-label">Nodes</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="edgeCount">0</span>
+                            <span class="stat-label">Edges</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value" id="tripleCount">0</span>
+                            <span class="stat-label">Triples</span>
+                        </div>
+                    </div>
+
+                    <!-- Triples List -->
+                    <div class="triples-list" id="triplesList">
+                        <div class="panel-header sub-header">
+                            <h3>
+                                <i data-lucide="list"></i>
+                                SPO Triples
+                            </h3>
+                        </div>
+                        <div class="triples-container" id="triplesContainer"></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Panel - Graph Visualization -->
+            <section class="graph-panel">
+                <div class="panel-header">
+                    <h2>
+                        <i data-lucide="share-2"></i>
+                        Graph Visualization
+                    </h2>
+                    <div class="view-controls">
+                        <button class="view-btn active" id="btn2D" data-view="2d">
+                            <i data-lucide="square"></i>
+                            2D View
+                        </button>
+                        <button class="view-btn" id="btn3D" data-view="3d">
+                            <i data-lucide="box"></i>
+                            3D View
+                        </button>
+                    </div>
+                </div>
+                <div class="graph-container">
+                    <div class="graph-view active" id="graph2D">
+                        <div class="empty-state" id="emptyState2D">
+                            <div class="empty-icon">
+                                <i data-lucide="git-branch"></i>
+                            </div>
+                            <h3>No Graph Data</h3>
+                            <p>Enter text and click "Extract" to generate a knowledge graph</p>
+                        </div>
+                        <svg id="svg2D"></svg>
+                    </div>
+                    <div class="graph-view" id="graph3D">
+                        <div class="empty-state" id="emptyState3D">
+                            <div class="empty-icon">
+                                <i data-lucide="git-branch"></i>
+                            </div>
+                            <h3>No Graph Data</h3>
+                            <p>Enter text and click "Extract" to generate a knowledge graph</p>
+                        </div>
+                        <div id="container3D"></div>
+                    </div>
+                </div>
+
+                <!-- Graph Controls -->
+                <div class="graph-controls" id="graphControls" style="display: none;">
+                    <button class="control-btn" id="zoomIn" title="Zoom In">
+                        <i data-lucide="zoom-in"></i>
+                    </button>
+                    <button class="control-btn" id="zoomOut" title="Zoom Out">
+                        <i data-lucide="zoom-out"></i>
+                    </button>
+                    <button class="control-btn" id="resetView" title="Reset View">
+                        <i data-lucide="maximize-2"></i>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-content">
+                <div class="loading-spinner"></div>
+                <p>Extracting knowledge graph...</p>
+            </div>
+        </div>
+
+        <!-- Toast Notifications -->
+        <div class="toast-container" id="toastContainer"></div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
